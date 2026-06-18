@@ -1,0 +1,20 @@
+[package]
+name = "codex_manager_cli"
+version = "0.1.0"
+edition = "2021"
+description = "Codex CLI sessions manager TUI"
+license = "MIT"
+
+[[bin]]
+name = "codex-manager-cli"
+path = "src/main.rs"
+
+[dependencies]
+ratatui = "0.29"
+crossterm = "0.28"
+# ratatuiのテストバッファから倍幅文字を正しく読み戻すために使う。
+unicode-width = "0.2"
+
+[profile.dev]
+# ローカル開発ではコンパイル時間を優先し、TUIの挙動確認を素早く繰り返す。
+opt-level = 0
