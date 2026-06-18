@@ -23,7 +23,7 @@ jobs:
       - name: Setup Rust
         run: |
           # GitHub-hosted runner の rustup で、ローカル検証に必要なコンポーネントを揃える。
-          rustup toolchain install stable --profile minimal --component rustfmt clippy
+          rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
 
       - name: Check Rust formatting
