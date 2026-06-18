@@ -28,8 +28,8 @@ fn env_option_rejects_non_localdev_even_when_localdev_is_present() {
 }
 
 #[test]
-fn interactive_mode_without_once_exits_with_clear_message() {
-    // 対話モードは次の段階で実装するため、現時点では一回描画だけに限定する。
+fn interactive_mode_without_once_reaches_terminal_requirement() {
+    // 自動テストは対話端末を持たないため、通常起動は端末要件のエラーまで進む。
     let output = Command::new(env!("CARGO_BIN_EXE_codex-manager-cli"))
         .args(["--no-color", "--env=localdev"])
         .output()
@@ -37,5 +37,6 @@ fn interactive_mode_without_once_exits_with_clear_message() {
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     assert!(!output.status.success());
-    assert!(stderr.contains("--once is required until interactive mode is implemented"));
+    assert!(stderr.contains("interactive mode requires a terminal"));
+    assert!(!stderr.contains("--once is required until interactive mode is implemented"));
 }

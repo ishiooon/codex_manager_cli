@@ -1,10 +1,11 @@
-use crate::app_state::AppState;
+use crate::{
+    app_state::AppState,
+    ui_panels::{main_panel, manager_panel, project_list, queue_panel},
+};
 use ratatui::{
     backend::TestBackend,
     buffer::Buffer,
     layout::{Constraint, Direction, Layout},
-    text::Line,
-    widgets::{Block, Borders, List, ListItem, Paragraph},
     Frame, Terminal,
 };
 use unicode_width::UnicodeWidthStr;
@@ -36,79 +37,6 @@ pub fn draw_main(frame: &mut Frame, state: &AppState) {
     frame.render_widget(project_list(state), lower[0]);
     frame.render_widget(main_panel(state), lower[1]);
     frame.render_widget(queue_panel(state), root[1]);
-}
-
-fn manager_panel(state: &AppState) -> Paragraph<'_> {
-    Paragraph::new(vec![
-        Line::from("Manager Codex"),
-        Line::from(state.manager_summary.as_str()),
-        Line::from("次の作業相談と横断優先順位をここに集約します。"),
-    ])
-    .block(Block::default().borders(Borders::ALL).title("Manager"))
-}
-
-fn project_list(state: &AppState) -> List<'_> {
-    let items = state
-        .projects
-        .iter()
-        .map(|project| ListItem::new(project.as_str()))
-        .collect::<Vec<_>>();
-
-    List::new(items).block(Block::default().borders(Borders::ALL).title("管理対象"))
-}
-
-fn main_panel(state: &AppState) -> Paragraph<'_> {
-    Paragraph::new(session_lines(state)).block(Block::default().borders(Borders::ALL).title("Main"))
-}
-
-fn queue_panel(state: &AppState) -> List<'_> {
-    let items = state
-        .queue_items
-        .iter()
-        .map(|item| {
-            let marker = if item.urgent { "!" } else { "-" };
-            ListItem::new(format!(
-                "{marker} {} {}",
-                item.kind.label(),
-                item.project_name
-            ))
-        })
-        .collect::<Vec<_>>();
-
-    List::new(items).block(Block::default().borders(Borders::ALL).title("横断キュー"))
-}
-
-fn session_lines(state: &AppState) -> Vec<Line<'_>> {
-    if state.sessions.is_empty() {
-        return vec![Line::from("No active Codex sessions")];
-    }
-
-    state
-        .sessions
-        .iter()
-        .flat_map(|session| {
-            let header = format!(
-                "{} | {} | thread={} | pid={} | tty={} | {}",
-                session.project_name,
-                session.status.label(),
-                session.thread_id.as_deref().unwrap_or("-"),
-                session
-                    .pid
-                    .map(|pid| pid.to_string())
-                    .unwrap_or_else(|| "-".to_string()),
-                session.tty.as_deref().unwrap_or("-"),
-                session.backend.label()
-            );
-            let latest = session
-                .latest_lines
-                .iter()
-                .map(|line| Line::from(format!("  {line}")));
-
-            std::iter::once(Line::from(header))
-                .chain(latest)
-                .collect::<Vec<_>>()
-        })
-        .collect()
 }
 
 fn buffer_text(buffer: &Buffer) -> String {

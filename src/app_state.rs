@@ -14,7 +14,9 @@ pub struct AppState {
     pub projects: Vec<String>,
     pub sessions: Vec<SessionSnapshot>,
     pub queue_items: Vec<QueueItem>,
+    pub selected_queue_index: usize,
     pub selected_project: String,
+    pub selected_project_sessions: Vec<SessionSnapshot>,
 }
 
 pub fn create_app_state(sessions: Vec<SessionSnapshot>, options: AppOptions) -> AppState {
@@ -29,10 +31,47 @@ pub fn create_app_state(sessions: Vec<SessionSnapshot>, options: AppOptions) -> 
     AppState {
         manager_summary: manager_summary(&sessions, queue_items.len()),
         projects,
+        selected_project_sessions: sessions.clone(),
         sessions,
         queue_items,
+        selected_queue_index: 0,
         selected_project: "Main".to_string(),
     }
+}
+
+/// キー操作で得た位置から、中央画面に表示する管理対象名を決める。
+pub fn select_project_by_index(mut state: AppState, selected_index: usize) -> AppState {
+    state.selected_project = state
+        .projects
+        .get(selected_index)
+        .cloned()
+        .unwrap_or_else(|| "Main".to_string());
+    state.selected_project_sessions = selected_sessions(&state);
+
+    state
+}
+
+/// キー操作で得た位置から、右キューで表示する選択行を決める。
+pub fn select_queue_by_index(mut state: AppState, selected_index: usize) -> AppState {
+    state.selected_queue_index = capped_index(selected_index, state.queue_items.len());
+
+    state
+}
+
+/// 選択中キュー項目に対して、実送信前に確認する再プロンプト下書きを作る。
+pub fn reprompt_draft_for_selected_queue(state: &AppState) -> Option<String> {
+    let item = selected_queue_item(state)?;
+
+    if !item.can_reprompt {
+        return None;
+    }
+
+    let prompt = item
+        .suggested_prompt
+        .clone()
+        .unwrap_or_else(|| "現在の状況を要約して、次の手順を提案してください。".to_string());
+
+    Some(format!("{}: {}", item.project_name, prompt))
 }
 
 fn project_names(sessions: &[SessionSnapshot]) -> Vec<String> {
@@ -53,4 +92,25 @@ fn manager_summary(sessions: &[SessionSnapshot], queue_count: usize) -> String {
         sessions.len(),
         queue_count
     )
+}
+
+fn selected_sessions(state: &AppState) -> Vec<SessionSnapshot> {
+    if state.selected_project == "Main" {
+        return state.sessions.clone();
+    }
+
+    state
+        .sessions
+        .iter()
+        .filter(|session| session.project_name == state.selected_project)
+        .cloned()
+        .collect()
+}
+
+fn selected_queue_item(state: &AppState) -> Option<&QueueItem> {
+    state.queue_items.get(state.selected_queue_index)
+}
+
+fn capped_index(selected_index: usize, item_count: usize) -> usize {
+    selected_index.min(item_count.saturating_sub(1))
 }
