@@ -9,7 +9,7 @@ if [ "${1:-}" != "--env=localdev" ]; then
 fi
 
 shift
-APP_ENV=localdev /Users/ishiooon/.cargo/bin/cargo test "$@"
+APP_ENV=localdev ${CARGO:-cargo} test "$@"
 
 # npm配布用の薄いラッパーも、同じローカル開発入口から検証する。
 if ls tests/*.test.mjs >/dev/null 2>&1; then
