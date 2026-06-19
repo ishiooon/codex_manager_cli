@@ -34,3 +34,9 @@ jobs:
 
       - name: Run localdev tests
         run: npm test -- --env=localdev
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Check npm package
+        run: npm pack --dry-run

@@ -9,6 +9,8 @@ test('github actions ci runs the local verification commands', () => {
   assert.match(workflow, /cargo fmt --check/);
   assert.match(workflow, /cargo clippy --all-targets -- -D warnings/);
   assert.match(workflow, /npm test -- --env=localdev/);
+  assert.match(workflow, /cargo build --release/);
+  assert.match(workflow, /npm pack --dry-run/);
 });
 
 test('github actions rustup installs rustfmt and clippy as separate components', () => {

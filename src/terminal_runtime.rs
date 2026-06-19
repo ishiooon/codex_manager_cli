@@ -1,9 +1,11 @@
 use crate::{
     app_state::{
-        create_app_state, select_project_by_index, select_queue_by_index, AppOptions, AppState,
+        create_app_state, reprompt_draft_for_selected_queue, select_project_by_index,
+        select_queue_by_index, show_action_preview, show_help, show_settings, AppOptions, AppState,
     },
     discovery::current_sessions,
-    interactive::{handle_key_event, InteractiveCommand, InteractiveState},
+    interactive::{handle_key_event, InteractiveCommand, InteractiveState, InteractiveView},
+    settings::default_settings,
     ui::draw_main,
 };
 use crossterm::{
@@ -73,7 +75,30 @@ fn create_current_app_state(interactive_state: &InteractiveState) -> AppState {
 
     let state = select_project_by_index(state, interactive_state.selected_project_index);
 
-    select_queue_by_index(state, interactive_state.selected_queue_index)
+    let state = select_queue_by_index(state, interactive_state.selected_queue_index);
+
+    apply_active_view(state, interactive_state)
+}
+
+fn apply_active_view(state: AppState, interactive_state: &InteractiveState) -> AppState {
+    match interactive_state.active_view {
+        InteractiveView::Sessions => state,
+        InteractiveView::Settings => show_settings(state, &default_settings()),
+        InteractiveView::Help => show_help(state),
+        InteractiveView::ActionPreview => {
+            let preview = reprompt_draft_for_selected_queue(&state)
+                .unwrap_or_else(|| "選択中キューの確認アクションはありません。".to_string());
+            show_action_preview(state, &preview)
+        }
+        InteractiveView::LaunchPreview => show_action_preview(
+            state,
+            "Codex起動は信頼済みプロジェクトで確認後に実行します。",
+        ),
+        InteractiveView::EditorPreview => show_action_preview(
+            state,
+            "nvim起動は信頼済みプロジェクトで確認後に実行します。",
+        ),
+    }
 }
 
 fn read_key_event() -> Result<Option<KeyEvent>, String> {

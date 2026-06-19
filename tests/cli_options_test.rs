@@ -21,6 +21,26 @@ fn interactive_mode_without_once_is_accepted() {
 }
 
 #[test]
+fn explicit_local_paths_are_accepted() {
+    // 自動テストや検証では、実ユーザーの設定ではなく明示パスを渡せるようにする。
+    let options = parse_cli_options(&args([
+        "--once",
+        "--env=localdev",
+        "--data-dir=/tmp/codex-manager",
+        "--history-dir=/tmp/codex-history",
+        "--settings=/tmp/codex-settings.toml",
+    ]))
+    .expect("path options should be accepted");
+
+    assert_eq!(options.data_dir.as_deref(), Some("/tmp/codex-manager"));
+    assert_eq!(options.history_dir.as_deref(), Some("/tmp/codex-history"));
+    assert_eq!(
+        options.settings_path.as_deref(),
+        Some("/tmp/codex-settings.toml")
+    );
+}
+
+#[test]
 fn env_option_rejects_non_localdev() {
     // ローカル開発以外の環境指定は、意図しない実行先を避けるため明確に拒否する。
     let error = parse_cli_options(&args(["--once", "--env=staging"]))

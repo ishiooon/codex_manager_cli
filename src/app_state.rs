@@ -1,7 +1,10 @@
 use crate::{
+    app_summary::manager_summary,
     queue::{create_queue_items, QueueItem, QueueOptions},
     session::SessionSnapshot,
 };
+
+pub use crate::app_views::{show_action_preview, show_help, show_settings};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppOptions {
@@ -10,13 +13,24 @@ pub struct AppOptions {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AppState {
+    pub active_view: ActiveView,
+    pub action_preview: Option<String>,
     pub manager_summary: String,
     pub projects: Vec<String>,
     pub sessions: Vec<SessionSnapshot>,
+    pub settings_lines: Vec<String>,
     pub queue_items: Vec<QueueItem>,
     pub selected_queue_index: usize,
     pub selected_project: String,
     pub selected_project_sessions: Vec<SessionSnapshot>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ActiveView {
+    Sessions,
+    Settings,
+    Help,
+    ActionPreview,
 }
 
 pub fn create_app_state(sessions: Vec<SessionSnapshot>, options: AppOptions) -> AppState {
@@ -29,8 +43,11 @@ pub fn create_app_state(sessions: Vec<SessionSnapshot>, options: AppOptions) -> 
     );
 
     AppState {
+        active_view: ActiveView::Sessions,
+        action_preview: None,
         manager_summary: manager_summary(&sessions, queue_items.len()),
         projects,
+        settings_lines: Vec::new(),
         selected_project_sessions: sessions.clone(),
         sessions,
         queue_items,
@@ -84,14 +101,6 @@ fn project_names(sessions: &[SessionSnapshot]) -> Vec<String> {
     }
 
     projects
-}
-
-fn manager_summary(sessions: &[SessionSnapshot], queue_count: usize) -> String {
-    format!(
-        "監視中: {} sessions / queue: {} items / mode: 半自動",
-        sessions.len(),
-        queue_count
-    )
 }
 
 fn selected_sessions(state: &AppState) -> Vec<SessionSnapshot> {

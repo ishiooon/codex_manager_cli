@@ -1,4 +1,6 @@
-use codex_manager_cli::interactive::{handle_key_event, InteractiveCommand, InteractiveState};
+use codex_manager_cli::interactive::{
+    handle_key_event, InteractiveCommand, InteractiveState, InteractiveView,
+};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 
 #[test]
@@ -72,6 +74,42 @@ fn enter_requests_reprompt_draft() {
     let (_, command) = handle_key_event(&state, key(KeyCode::Enter), 1, 1);
 
     assert_eq!(command, InteractiveCommand::ShowRepromptDraft);
+}
+
+#[test]
+fn utility_keys_request_help_settings_and_action_preview() {
+    // 補助画面や操作確認は、通常の移動キーと別の明示キーで開く。
+    let state = InteractiveState::new(0);
+
+    let (_, help) = handle_key_event(&state, key(KeyCode::Char('?')), 1, 1);
+    let (_, settings) = handle_key_event(&state, key(KeyCode::Char('s')), 1, 1);
+    let (_, preview) = handle_key_event(&state, key(KeyCode::Char('a')), 1, 1);
+    let (_, launch) = handle_key_event(&state, key(KeyCode::Char('l')), 1, 1);
+    let (_, editor) = handle_key_event(&state, key(KeyCode::Char('e')), 1, 1);
+
+    assert_eq!(help, InteractiveCommand::ShowHelp);
+    assert_eq!(settings, InteractiveCommand::ShowSettings);
+    assert_eq!(preview, InteractiveCommand::PreviewAction);
+    assert_eq!(launch, InteractiveCommand::PreviewLaunch);
+    assert_eq!(editor, InteractiveCommand::PreviewEditor);
+}
+
+#[test]
+fn utility_keys_update_interactive_view_state() {
+    // 表示切り替えキーは、次の描画で使うビュー状態も同時に更新する。
+    let state = InteractiveState::new(0);
+
+    let (help_state, _) = handle_key_event(&state, key(KeyCode::Char('?')), 1, 1);
+    let (settings_state, _) = handle_key_event(&state, key(KeyCode::Char('s')), 1, 1);
+    let (preview_state, _) = handle_key_event(&state, key(KeyCode::Char('a')), 1, 1);
+    let (launch_state, _) = handle_key_event(&state, key(KeyCode::Char('l')), 1, 1);
+    let (editor_state, _) = handle_key_event(&state, key(KeyCode::Char('e')), 1, 1);
+
+    assert_eq!(help_state.active_view, InteractiveView::Help);
+    assert_eq!(settings_state.active_view, InteractiveView::Settings);
+    assert_eq!(preview_state.active_view, InteractiveView::ActionPreview);
+    assert_eq!(launch_state.active_view, InteractiveView::LaunchPreview);
+    assert_eq!(editor_state.active_view, InteractiveView::EditorPreview);
 }
 
 fn key(code: KeyCode) -> KeyEvent {

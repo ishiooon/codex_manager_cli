@@ -15,6 +15,20 @@ test('release binary is used when it exists', () => {
   assert.deepEqual(selected.args, ['--once']);
 });
 
+test('platform binary is preferred for packaged npx distribution', () => {
+  // npx配布時は、OSとCPUに合う同梱バイナリを最優先で探す。
+  const selected = selectCommand({
+    packageRoot: '/repo',
+    args: ['--once'],
+    platform: 'darwin',
+    arch: 'arm64',
+    exists: (candidate) => candidate === path.join('/repo', 'bin', 'codex-manager-cli-darwin-arm64'),
+  });
+
+  assert.equal(selected.command, path.join('/repo', 'bin', 'codex-manager-cli-darwin-arm64'));
+  assert.deepEqual(selected.args, ['--once']);
+});
+
 test('cargo run is used as local development fallback', () => {
   // 開発中はビルド済みバイナリがなくても、同じ引数をCargoへ透過する。
   const selected = selectCommand({

@@ -7,12 +7,21 @@
     "codex-manager-cli": "bin/codex-manager-cli.js"
   },
   "scripts": {
-    "test": "sh scripts/test-localdev.sh"
+    "test": "sh scripts/test-localdev.sh",
+    "build": "cargo build --release",
+    "prepack": "npm test -- --env=localdev && npm run build"
   },
   "files": [
     "bin",
     "target/release/codex-manager-cli",
     "README.md"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ishiooon/codex_manager_cli.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "license": "MIT"
 }

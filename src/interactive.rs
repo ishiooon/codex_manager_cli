@@ -1,10 +1,25 @@
 use crossterm::event::{KeyCode, KeyEvent};
 
+use crate::interactive_navigation::{
+    move_down, move_queue_down, move_queue_up, move_up, show_sessions, show_view,
+};
+
 /// 対話TUIで現在選ばれている管理対象の位置を保持する。
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InteractiveState {
     pub selected_project_index: usize,
     pub selected_queue_index: usize,
+    pub active_view: InteractiveView,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum InteractiveView {
+    Sessions,
+    Settings,
+    Help,
+    ActionPreview,
+    LaunchPreview,
+    EditorPreview,
 }
 
 /// キー入力後に、画面を継続するか終了するかを表す。
@@ -13,6 +28,11 @@ pub enum InteractiveCommand {
     Continue,
     Exit,
     ShowRepromptDraft,
+    ShowHelp,
+    ShowSettings,
+    PreviewAction,
+    PreviewLaunch,
+    PreviewEditor,
 }
 
 /// キー入力を受け取り、管理対象の選択位置または終了要求へ変換する。
@@ -25,16 +45,41 @@ pub fn handle_key_event(
     match event.code {
         KeyCode::Char('q') | KeyCode::Esc => (state.clone(), InteractiveCommand::Exit),
         KeyCode::Down | KeyCode::Char('j') => (
-            move_down(state, project_count),
+            show_sessions(move_down(state, project_count)),
             InteractiveCommand::Continue,
         ),
-        KeyCode::Up | KeyCode::Char('k') => (move_up(state), InteractiveCommand::Continue),
+        KeyCode::Up | KeyCode::Char('k') => {
+            (show_sessions(move_up(state)), InteractiveCommand::Continue)
+        }
         KeyCode::Tab => (
-            move_queue_down(state, queue_count),
+            show_sessions(move_queue_down(state, queue_count)),
             InteractiveCommand::Continue,
         ),
-        KeyCode::BackTab => (move_queue_up(state), InteractiveCommand::Continue),
+        KeyCode::BackTab => (
+            show_sessions(move_queue_up(state)),
+            InteractiveCommand::Continue,
+        ),
         KeyCode::Enter => (state.clone(), InteractiveCommand::ShowRepromptDraft),
+        KeyCode::Char('?') => (
+            show_view(state, InteractiveView::Help),
+            InteractiveCommand::ShowHelp,
+        ),
+        KeyCode::Char('s') => (
+            show_view(state, InteractiveView::Settings),
+            InteractiveCommand::ShowSettings,
+        ),
+        KeyCode::Char('a') => (
+            show_view(state, InteractiveView::ActionPreview),
+            InteractiveCommand::PreviewAction,
+        ),
+        KeyCode::Char('l') => (
+            show_view(state, InteractiveView::LaunchPreview),
+            InteractiveCommand::PreviewLaunch,
+        ),
+        KeyCode::Char('e') => (
+            show_view(state, InteractiveView::EditorPreview),
+            InteractiveCommand::PreviewEditor,
+        ),
         _ => (state.clone(), InteractiveCommand::Continue),
     }
 }
@@ -45,6 +90,7 @@ impl InteractiveState {
         Self {
             selected_project_index,
             selected_queue_index: 0,
+            active_view: InteractiveView::Sessions,
         }
     }
 
@@ -53,41 +99,7 @@ impl InteractiveState {
         Self {
             selected_project_index,
             selected_queue_index,
+            active_view: InteractiveView::Sessions,
         }
-    }
-}
-
-fn move_down(state: &InteractiveState, project_count: usize) -> InteractiveState {
-    let last_index = project_count.saturating_sub(1);
-
-    InteractiveState {
-        selected_project_index: state
-            .selected_project_index
-            .saturating_add(1)
-            .min(last_index),
-        selected_queue_index: state.selected_queue_index,
-    }
-}
-
-fn move_up(state: &InteractiveState) -> InteractiveState {
-    InteractiveState {
-        selected_project_index: state.selected_project_index.saturating_sub(1),
-        selected_queue_index: state.selected_queue_index,
-    }
-}
-
-fn move_queue_down(state: &InteractiveState, queue_count: usize) -> InteractiveState {
-    let last_index = queue_count.saturating_sub(1);
-
-    InteractiveState {
-        selected_project_index: state.selected_project_index,
-        selected_queue_index: state.selected_queue_index.saturating_add(1).min(last_index),
-    }
-}
-
-fn move_queue_up(state: &InteractiveState) -> InteractiveState {
-    InteractiveState {
-        selected_project_index: state.selected_project_index,
-        selected_queue_index: state.selected_queue_index.saturating_sub(1),
     }
 }

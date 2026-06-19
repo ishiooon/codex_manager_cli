@@ -4,8 +4,19 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export function selectCommand({ packageRoot = process.cwd(), args, exists = existsSync }) {
+export function selectCommand({
+  packageRoot = process.cwd(),
+  args,
+  exists = existsSync,
+  platform = process.platform,
+  arch = process.arch,
+}) {
+  const packagedBinary = path.join(packageRoot, 'bin', platformBinaryName(platform, arch));
   const releaseBinary = path.join(packageRoot, 'target', 'release', binaryName());
+
+  if (exists(packagedBinary)) {
+    return { command: packagedBinary, args };
+  }
 
   if (exists(releaseBinary)) {
     return { command: releaseBinary, args };
@@ -35,6 +46,11 @@ function main() {
 
 function binaryName() {
   return process.platform === 'win32' ? 'codex-manager-cli.exe' : 'codex-manager-cli';
+}
+
+function platformBinaryName(platform, arch) {
+  const suffix = platform === 'win32' ? '.exe' : '';
+  return `codex-manager-cli-${platform}-${arch}${suffix}`;
 }
 
 function packageRootFromModule() {

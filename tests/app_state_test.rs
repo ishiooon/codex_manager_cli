@@ -103,6 +103,27 @@ fn selected_queue_reprompt_draft_uses_suggested_prompt() {
     assert!(draft.contains("失敗原因"));
 }
 
+#[test]
+fn manager_summary_includes_cross_project_status_counts() {
+    // Manager Codexの帯には、横断判断に必要な主要件数をまとめて出す。
+    let state = create_app_state(
+        vec![
+            snapshot_with_status("api", SessionStatus::Running),
+            snapshot_with_status("web", SessionStatus::WaitingApproval),
+            snapshot_with_status("worker", SessionStatus::Failed),
+            snapshot_with_status("docs", SessionStatus::Completed),
+        ],
+        AppOptions {
+            suggestions_enabled: true,
+        },
+    );
+
+    assert!(state.manager_summary.contains("running=1"));
+    assert!(state.manager_summary.contains("approval=1"));
+    assert!(state.manager_summary.contains("failed=1"));
+    assert!(state.manager_summary.contains("completed=1"));
+}
+
 fn snapshot(project: &str) -> codex_manager_cli::session::SessionSnapshot {
     snapshot_with_status(project, SessionStatus::Running)
 }
